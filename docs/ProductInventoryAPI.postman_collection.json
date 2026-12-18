@@ -1,0 +1,435 @@
+{
+  "info": {
+    "_postman_id": "eba97d04-a6fe-48e9-a179-684c5afc71bf",
+    "name": "ProductInventoryAPI",
+    "description": "# ProductInventoryAPI (EcommerceAPI) — Azure Assignments 1 & 2\n\n## OAuth 2.0 Setup (Microsoft Entra ID)\n\nConfigure under **Authorization → OAuth 2.0**:\n\n- **Grant Type:** `Authorization Code`\n    \n- **Callback URL:** `http://localhost`\n    \n- **Auth URL:** `https://login.microsoftonline.com/{TENANT_ID}/oauth2/v2.0/authorize`\n    \n- **Access Token URL:** `https://login.microsoftonline.com/{TENANT_ID}/oauth2/v2.0/token`\n    \n- **Client ID:** `{POSTMAN_CLIENT_ID}` _(AFDP - Postman Client)_\n    \n- **Client Secret:** `{CLIENT_SECRET}` _(enter locally; remove before exporting)_\n    \n- **Scope:** `api://{API_CLIENT_ID}/access_as_user`\n    \n- **Client Authentication:** `Send client credentials in body`\n    \n\nClick **Get New Access Token** → sign in with Microsoft Entra account → **Use Token**.\n\n---\n\n## Test Cases Covered\n\n### Assignment 1 — Entra ID Authentication (`200`, `401`, `403`)\n\n1. **No Token / Invalid Token → `401 Unauthorized`:** Requests without a valid Entra ID Bearer token are rejected by `Microsoft.Identity.Web`.\n    \n2. **Valid Token + Scope (`access_as_user`) → `200 OK`:** `GET /api/dev/auth-test/scope` verifies token signature, tenant, audience, and `[RequiredScope(\"access_as_user\")]` (DB-free test endpoint used while `TrainingDB` is unavailable).\n    \n3. **Missing `Admin` Role on `DELETE` → `403 Forbidden`:** `DELETE /api/dev/auth-test/admin` and `DELETE /api/v1/products/1` enforce `[Authorize(\"Admin\")]`.\n    \n\n### Assignment 2 — Azure Blob Storage & 15-Min SAS URLs\n\n1. **Upload Product Image (`POST /api/v1/products/{id}/image`) → `200 OK`:** Validates image file and uploads to private Azure Blob container `product-images` using `DefaultAzureCredential` (no account keys in code).\n    \n2. **Get 15-Min SAS URL (`GET /api/v1/products/{id}/image`) → `200 OK`:** Generates a read-only User Delegation SAS URL valid for 15 minutes using `DefaultAzureCredential`. Opening the SAS URL loads the image; accessing the raw blob URL without SAS is blocked.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "57591385",
+    "_collection_link": "https://go.postman.co/collection/57591385-eba97d04-a6fe-48e9-a179-684c5afc71bf?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "Valid Token + access_as_user Scope (200 OK)",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5000/api/dev/auth-test/scope",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "dev",
+            "auth-test",
+            "scope"
+          ]
+        },
+        "description": "Calls the Development DB-free test endpoint with a valid Microsoft Entra ID token containing the `access_as_user` scope. **Expected:** `200 OK` with validated `audience`, `scopes`, and `roles`."
+      },
+      "response": [
+        {
+          "name": "Valid Token + access_as_user Scope (200 OK)",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/dev/auth-test/scope",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "dev",
+                "auth-test",
+                "scope"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 18 Dec 2026 07:39:26 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Authenticated with valid Entra ID token and access_as_user scope.\",\n  \"user\": \"bhumika_deshmukh@amicusglobal.com\",\n  \"audience\": \"api://{API_CLIENT_ID}\",\n  \"scopes\": [\n    \"access_as_user\"\n  ],\n  \"roles\": []\n}"
+        }
+      ]
+    },
+    {
+      "name": "(No Token) → 401 Unauthorized",
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5000/api/v1/products",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "v1",
+            "products"
+          ]
+        },
+        "description": "Calls `GET /api/v1/products` on `ProductController` with `No Auth`. **Expected:** `401 Unauthorized` (`WWW-Authenticate: Bearer`)."
+      },
+      "response": [
+        {
+          "name": "(No Token) → 401 Unauthorized",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/products",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "products"
+              ]
+            }
+          },
+          "status": "Unauthorized",
+          "code": 401,
+          "_postman_previewlanguage": "text",
+          "header": [
+            {
+              "key": "Content-Length",
+              "value": "0"
+            },
+            {
+              "key": "Date",
+              "value": "Thu, 17 Dec 2026 14:31:53 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "key": "WWW-Authenticate",
+              "value": "Bearer"
+            }
+          ],
+          "cookie": [],
+          "body": ""
+        }
+      ]
+    },
+    {
+      "name": "DELETE /api/dev/auth-test/admin",
+      "request": {
+        "method": "DELETE",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5000/api/dev/auth-test/admin",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "dev",
+            "auth-test",
+            "admin"
+          ]
+        },
+        "description": "Calls a `DELETE` endpoint protected by `[RequiredScope(\"access_as_user\")]` and `[Authorize(\"Admin\")]` using a non-Admin user token. **Expected:** `403 Forbidden`."
+      },
+      "response": [
+        {
+          "name": "DELETE /api/dev/auth-test/admin",
+          "originalRequest": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/dev/auth-test/admin",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "dev",
+                "auth-test",
+                "admin"
+              ]
+            }
+          },
+          "status": "Forbidden",
+          "code": 403,
+          "_postman_previewlanguage": "text",
+          "header": [
+            {
+              "key": "Content-Length",
+              "value": "0"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 18 Dec 2026 13:30:14 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "Kestrel"
+            }
+          ],
+          "cookie": [],
+          "body": ""
+        }
+      ]
+    },
+    {
+      "name": "Azure blob request post",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "body": {
+          "mode": "formdata",
+          "formdata": [
+            {
+              "key": "file",
+              "type": "file",
+              "src": [
+                "/C:/CustomApps/EcommerceAPI_BhumikaDeshmukh/EcommerceAPI/wwwroot/product-images/7fb3b7c7-73b5-4072-9d85-c630be809eff.jpg"
+              ]
+            }
+          ]
+        },
+        "url": {
+          "raw": "http://localhost:5000/api/v1/products/1/image",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "1",
+            "image"
+          ]
+        },
+        "description": "Uploads an image (`form-data` key `file`) to `POST /api/v1/products/1/image`, storing it in the private `product-images` container in Azure Blob Storage via `DefaultAzureCredential` (no account keys). **Expected:** `200 OK`."
+      },
+      "response": [
+        {
+          "name": "Azure blob request post",
+          "originalRequest": {
+            "method": "POST",
+            "header": [],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": [
+                    "/C:/CustomApps/EcommerceAPI_BhumikaDeshmukh/EcommerceAPI/wwwroot/product-images/7fb3b7c7-73b5-4072-9d85-c630be809eff.jpg"
+                  ]
+                }
+              ]
+            },
+            "url": {
+              "raw": "http://localhost:5000/api/v1/products/1/image",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "1",
+                "image"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 18 Dec 2026 12:47:52 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "api-supported-versions",
+              "value": "1.0"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"message\": \"Image uploaded successfully to Azure Blob Storage.\"\n}"
+        }
+      ]
+    },
+    {
+      "name": "Azure get image",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "http://localhost:5000/api/v1/products/1/image",
+          "protocol": "http",
+          "host": [
+            "localhost"
+          ],
+          "port": "5000",
+          "path": [
+            "api",
+            "v1",
+            "products",
+            "1",
+            "image"
+          ]
+        },
+        "description": "Calls `GET /api/v1/products/1/image` to generate a read-only **User Delegation SAS URL** valid for 15 minutes via `DefaultAzureCredential`. **Expected:** `200 OK` returning `sasUrl` and `expiresAtUtc`."
+      },
+      "response": [
+        {
+          "name": "Azure get image",
+          "originalRequest": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "http://localhost:5000/api/v1/products/1/image",
+              "protocol": "http",
+              "host": [
+                "localhost"
+              ],
+              "port": "5000",
+              "path": [
+                "api",
+                "v1",
+                "products",
+                "1",
+                "image"
+              ]
+            }
+          },
+          "status": "OK",
+          "code": 200,
+          "_postman_previewlanguage": "json",
+          "header": [
+            {
+              "key": "Content-Type",
+              "value": "application/json; charset=utf-8"
+            },
+            {
+              "key": "Date",
+              "value": "Fri, 18 Dec 2026 12:49:36 GMT"
+            },
+            {
+              "key": "Server",
+              "value": "Kestrel"
+            },
+            {
+              "key": "Transfer-Encoding",
+              "value": "chunked"
+            },
+            {
+              "key": "api-supported-versions",
+              "value": "1.0"
+            }
+          ],
+          "cookie": [],
+          "body": "{\n  \"success\": true,\n  \"message\": \"Product image SAS URL generated successfully.\",\n  \"data\": {\n    \"productId\": 1,\n    \"blobName\": \"product-1.jpg\",\n    \"sasUrl\": \"https://stecombhumikadev.blob.core.windows.net/product-images/product-1.jpg?skoid={USER_OBJECT_ID}&sktid={TENANT_ID}&skt=2026-12-18T12%3A44%3A36Z&ske=2026-12-18T13%3A04%3A36Z&sks=b&skv=2026-10-06&sv=2026-10-06&st=2026-12-18T12%3A44%3A36Z&se=2026-12-18T13%3A04%3A36Z&sr=b&sp=r&sig=<REDACTED>\",\n    \"expiresAtUtc\": \"2026-12-18T13:04:36.2184635+00:00\"\n  },\n  \"errors\": null\n}"
+        }
+      ]
+    }
+  ],
+  "auth": {
+    "type": "oauth2",
+    "oauth2": [
+      {
+        "key": "addTokenTo",
+        "value": "header",
+        "type": "string"
+      },
+      {
+        "key": "grant_type",
+        "value": "authorization_code",
+        "type": "string"
+      },
+      {
+        "key": "redirect_uri",
+        "value": "http://localhost",
+        "type": "string"
+      },
+      {
+        "key": "authUrl",
+        "value": "https://login.microsoftonline.com/{TENANT_ID}/oauth2/v2.0/authorize",
+        "type": "string"
+      },
+      {
+        "key": "accessTokenUrl",
+        "value": "https://login.microsoftonline.com/{TENANT_ID}/oauth2/v2.0/token",
+        "type": "string"
+      },
+      {
+        "key": "clientId",
+        "value": "{POSTMAN_CLIENT_ID}",
+        "type": "string"
+      },
+      {
+        "key": "clientSecret",
+        "value": "",
+        "type": "string"
+      },
+      {
+        "key": "scope",
+        "value": "api://{API_CLIENT_ID}/access_as_user",
+        "type": "string"
+      },
+      {
+        "key": "client_authentication",
+        "value": "body",
+        "type": "string"
+      }
+    ]
+  }
+}
