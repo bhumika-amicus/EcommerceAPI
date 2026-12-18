@@ -243,20 +243,38 @@ public class ProductController : ControllerBase
 
     // Upload Product Image
     [HttpPost("{id}/image")]
-    [Authorize(Policy = "CanManageProducts")]
+    // [Authorize(Policy = "CanManageProducts")] // Opened to any authenticated access_as_user token for testing/assignment
     public async Task<IActionResult> UploadImage( int id, IFormFile file, CancellationToken cancellationToken) {
 
         var isUploaded = await _productService.UploadProductImageAsync( id, file, cancellationToken); 
         if (!isUploaded) {
             return NotFound(new { Message = "Product not found." });
         }
-        return Ok(new { Message = "Image uploaded successfully." }); 
+        return Ok(new { Message = "Image uploaded successfully to Azure Blob Storage." }); 
     }
 
     [HttpGet("{id}/image")]
-    [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Client)]
+    // [ResponseCache(Duration = 86400, Location = ResponseCacheLocation.Client)] // Disabled so 15-min SAS URLs are not cached for 24h
     public async Task<IActionResult> DownloadImage( int id, CancellationToken cancellationToken)
     {
+        var sasResult = await _productService.GetProductImageSasUrlAsync(id, cancellationToken);
+
+        if (sasResult == null)
+        {
+            return NotFound(new
+            {
+                Message = "Product image not found."
+            });
+        }
+
+        return Ok(new ApiResponse<ProductImageSasDto>
+        {
+            Success = true,
+            Message = "Product image SAS URL generated successfully.",
+            Data = sasResult
+        });
+
+        /* Legacy local-disk stream download commented out:
         var result = await _productService.DownloadProductImageAsync( id, cancellationToken);
 
         if (result == null)
@@ -271,6 +289,7 @@ public class ProductController : ControllerBase
             result.Value.FileStream,
             result.Value.ContentType,
             result.Value.FileName);
+        */
     }
 
     

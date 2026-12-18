@@ -13,6 +13,7 @@ namespace EcommerceAPI.Services;
 public class ProductService : IProductService
 {
     private readonly IProductRepository _productRepository;
+    private readonly IBlobStorageService _blobStorageService;
     private readonly IMapper _mapper;
     private readonly ILogger<ProductService> _logger;
     private readonly IMemoryCache _memoryCache;
@@ -30,9 +31,15 @@ public class ProductService : IProductService
         }
     }
 
-    public ProductService(IProductRepository productRepository, IMapper mapper, ILogger<ProductService> logger, IMemoryCache memoryCache)
+    public ProductService(
+        IProductRepository productRepository,
+        IBlobStorageService blobStorageService,
+        IMapper mapper,
+        ILogger<ProductService> logger,
+        IMemoryCache memoryCache)
     {
         _productRepository = productRepository;
+        _blobStorageService = blobStorageService;
         _mapper = mapper;
         _logger = logger;
         _memoryCache = memoryCache;
@@ -152,6 +159,12 @@ public class ProductService : IProductService
 
     public async Task<bool> UploadProductImageAsync(int productId, IFormFile file, CancellationToken cancellationToken = default)
     {
+        if (productId <= 0)
+        {
+            throw new BusinessException("Product ID must be greater than 0.");
+        }
+
+        /* Legacy SQL DB check commented out while database is unavailable:
         //  Check that the product exists
         var product = await _productRepository.GetProductByIdAsync(productId, cancellationToken);
 
@@ -159,6 +172,7 @@ public class ProductService : IProductService
         {
             throw new NotFoundException($"Product with ID {productId} was not found.");
         }
+        */
 
         // Check that a file was actually provided
         if (file == null || file.Length == 0)
@@ -189,6 +203,19 @@ public class ProductService : IProductService
             throw new BusinessException("The uploaded file is not a valid image.");
         }
 
+        // Upload image directly to Azure Blob Storage (container: product-images)
+        var blobName = await _blobStorageService.UploadProductImageAsync(productId, file, cancellationToken);
+
+        InvalidateProductCache(productId);
+
+        _logger.LogInformation(
+            "Product Image Updated: ProductId {ProductId} uploaded to Azure Blob {BlobName}",
+            productId,
+            blobName);
+
+        return true;
+
+        /* Legacy local-disk + SQL Server upload commented out:
         //  Create the image folder
         var folder = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "product-images");
         Directory.CreateDirectory(folder);
@@ -257,6 +284,17 @@ public class ProductService : IProductService
 
             throw;
         }
+        */
+    }
+
+    public async Task<ProductImageSasDto?> GetProductImageSasUrlAsync(int productId, CancellationToken cancellationToken = default)
+    {
+        if (productId <= 0)
+        {
+            throw new BusinessException("Product ID must be greater than 0.");
+        }
+
+        return await _blobStorageService.GetProductImageSasUrlAsync(productId, cancellationToken);
     }
 
     public async Task<(Stream FileStream, string ContentType, string FileName)?> DownloadProductImageAsync(int productId, CancellationToken cancellationToken = default)

@@ -35,16 +35,23 @@ public class ExceptionHandlingMiddleware
 
             if (statusCode >= 500)
             {
-                await errorLogRepository.LogErrorAsync(
-                    logLevel: "Error",
-                    message: ex.Message,
-                    exceptionType: ex.GetType().Name,
-                    stackTrace: ex.StackTrace,
-                    innerException: ex.InnerException?.ToString(),
-                    requestPath: context.Request.Path,
-                    requestMethod: context.Request.Method,
-                    statusCode: statusCode
-                );
+                try
+                {
+                    await errorLogRepository.LogErrorAsync(
+                        logLevel: "Error",
+                        message: ex.Message,
+                        exceptionType: ex.GetType().Name,
+                        stackTrace: ex.StackTrace,
+                        innerException: ex.InnerException?.ToString(),
+                        requestPath: context.Request.Path,
+                        requestMethod: context.Request.Method,
+                        statusCode: statusCode
+                    );
+                }
+                catch (Exception logEx)
+                {
+                    _logger.LogWarning(logEx, "Skipped SQL error logging because the database is unavailable.");
+                }
             }
 
             await HandleExceptionAsync(context, ex, statusCode);

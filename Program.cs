@@ -31,6 +31,11 @@ builder.Services.AddOptions<DatabaseOptions>()
     .Validate(options => !string.IsNullOrWhiteSpace(options.DefaultConnection), "ConnectionStrings:DefaultConnection is required.")
     .ValidateOnStart();
 
+builder.Services.AddOptions<AzureStorageOptions>()
+    .Bind(builder.Configuration.GetSection(AzureStorageOptions.SectionName))
+    .Validate(options => !string.IsNullOrWhiteSpace(options.ServiceUri), "AzureStorage:ServiceUri is required.")
+    .ValidateOnStart();
+
 builder.Services.AddScoped<IPasswordHasher, PasswordHasher>();
 
 // Add services to the container.
@@ -181,6 +186,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<IPaymentService, PaymentService>();
 builder.Services.AddScoped<IAddressService, AddressService>();
 builder.Services.AddScoped<IRefreshTokenService, RefreshTokenService>();
+builder.Services.AddSingleton<IBlobStorageService, BlobStorageService>();
 
 
 builder.Services.AddHttpClient<IMockPaymentClient, MockPaymentClient>(client =>
