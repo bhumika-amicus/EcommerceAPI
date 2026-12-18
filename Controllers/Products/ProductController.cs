@@ -5,6 +5,7 @@ using EcommerceAPI.DTOs.Products;
 using EcommerceAPI.Services;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Identity.Web.Resource;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
@@ -14,6 +15,8 @@ namespace EcommerceAPI.Controllers.Products;
 [ApiVersion(1.0)]
 [Route("api/v{version:apiVersion}/products")]
 [ApiController]
+[Authorize]
+[RequiredScope("access_as_user")]
 public class ProductController : ControllerBase
 {
     private readonly IProductService _productService;
@@ -153,7 +156,8 @@ public class ProductController : ControllerBase
 
     // DELETE: api/products/{productId} (Delete Product)
     [HttpDelete("{productId:int}")]
-    [Authorize(Policy = "CanManageProducts")]
+    // [Authorize(Policy = "CanManageProducts")] // Replaced with Entra Admin role policy
+    [Authorize("Admin")]
     [AuditLog("PRODUCT_DELETE", "Products")]
     public async Task<ActionResult<ApiResponse<int>>> Delete(int productId, CancellationToken cancellationToken)
     {

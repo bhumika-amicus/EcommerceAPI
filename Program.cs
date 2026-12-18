@@ -12,7 +12,8 @@ using FluentValidation;
 using FluentValidation.AspNetCore;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.Extensions.Options;
-using Microsoft.IdentityModel.Tokens;
+using Microsoft.Identity.Web;
+// using Microsoft.IdentityModel.Tokens; // Legacy custom JWT validation
 using Asp.Versioning;
 
 
@@ -99,6 +100,12 @@ builder.Services.AddFluentValidationAutoValidation();
 builder.Services.AddAutoMapper(cfg => cfg.AddProfile<MappingProfile>());
 builder.Services.AddValidatorsFromAssemblyContaining<ProductQueryValidator>();
 
+// Replaced local symmetric JWT validation with Microsoft Entra ID (Microsoft.Identity.Web)
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddMicrosoftIdentityWebApi(builder.Configuration.GetSection("AzureAd"));
+
+/*
 builder.Services
     .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
     .AddJwtBearer(options =>
@@ -122,18 +129,28 @@ builder.Services
             ClockSkew = TimeSpan.Zero
         };
     });
+*/
 builder.Services
-    .AddAuthorization(options =>{
-    options.AddPolicy("CanManageProducts", policy =>
+    .AddAuthorization(options =>
     {
-        policy.RequireClaim("CanManageProducts", "true");
-    });
+        // Role-based policy so [Authorize("Admin")] validates the Entra "roles" claim
+        options.AddPolicy("Admin", policy =>
+        {
+            policy.RequireRole("Admin");
+        });
 
-    options.AddPolicy("CanManageOrders", policy =>
-    {
-        policy.RequireClaim("CanManageOrders", "true");
+        options.AddPolicy("CanManageProducts", policy =>
+        {
+            // policy.RequireClaim("CanManageProducts", "true"); // Legacy custom JWT claim
+            policy.RequireRole("Admin");
+        });
+
+        options.AddPolicy("CanManageOrders", policy =>
+        {
+            // policy.RequireClaim("CanManageOrders", "true"); // Legacy custom JWT claim
+            policy.RequireRole("Admin");
+        });
     });
-});
 
 
 // Register Repositories
