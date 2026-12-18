@@ -63,5 +63,23 @@
 
 - **`POST /api/v1/products/1/image`** (Entra token + `form-data` `file`): **`200 OK`** (`product-1.jpg` created in `product-images` container, `Hot` tier).
 - **`GET /api/v1/products/1/image`** (Entra token): **`200 OK`** returning User Delegation `sasUrl` (`skoid`, `sktid`, `sr=b`, `sp=r`, 15-minute `expiresAtUtc`).
-- **SAS URL in browser & Postman (`No Auth`):** **`200 OK`** displays image; direct blob URL without `?skoid=...` SAS query string is blocked by Azure (confirming private container).
+- **SAS URL in browser & Postman (`No Auth`):** **`200 OK`** displays image; once expired after 15 minutes, Azure rejects it with `AuthenticationFailed` (`Signature not valid in the specified key time frame`).
+- **Storage Browser (`product-images`):** Confirms uploaded blobs (`product-1.jpg`, `product-2.jpg`) in the **`Hot`** tier.
+
+### Verification Screenshots
+
+#### 1. Upload Image to Azure Blob Storage (`POST` → `200 OK`)
+![Upload Product Image 200 OK](images/a2/postman-post-upload.png.png)
+
+#### 2. Generate 15-Minute User Delegation SAS URL (`GET` → `200 OK`)
+![Get 15-Minute SAS URL 200 OK](images/a2/postman-get-sas-url.png.png)
+
+#### 3. Download Image in Browser via Valid SAS URL (`200 OK`)
+![Valid SAS URL Displays Image](images/a2/browser-sas-valid.png.png)
+
+#### 4. Expired SAS URL Blocked After 15 Minutes (`AuthenticationFailed`)
+![Expired SAS URL Blocked](images/a2/browser-sas-expired.png.png)
+
+#### 5. Uploaded Blobs Verified in Azure Storage Browser (`Hot` Tier)
+![Blobs in Storage Browser](images/a2/storage-explorer-blobs.png.png)
 

@@ -65,9 +65,15 @@ Configure collection **Authorization → OAuth 2.0**:
 | Valid token + scope | `GET /api/dev/auth-test/scope` | **`200 OK`** | Signature, tenant, audience, and `scp: access_as_user` passed |
 | Non-Admin on `DELETE` | `DELETE /api/dev/auth-test/admin` | **`403 Forbidden`** | Token has `access_as_user` but no `Admin` role in `roles` claim |
 
----
+### Verification Screenshots
 
-## Key Takeaways
-- **`401` vs `403`:** `401` = invalid/missing/expired token; `403` = valid token missing required `scp` (`access_as_user`) or `roles` (`Admin`).
-- **Legacy `/api/auth/login`:** Old local HMAC tokens are rejected (`401`) because `Program.cs` now validates only Entra ID `RS256` tokens.
-- **Before submitting Postman collection:** Clear Client Secret and saved tokens in Postman before exporting.
+#### 1. No Token (`401 Unauthorized`)
+![No Token 401 Unauthorized](images/a1/postman-401-no-token.png.png)
+
+#### 2. Valid Entra ID Token + `access_as_user` Scope (`200 OK`)
+![Valid Token and Scope 200 OK](images/a1/postman-200-valid-scope.png.png)
+
+#### 3. Non-Admin Token on `DELETE` (`403 Forbidden`)
+![Non-Admin DELETE 403 Forbidden](images/a1/postman-403-non-admin.png.png)
+
+---
